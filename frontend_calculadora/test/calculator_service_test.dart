@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:http/http.dart' as http;
@@ -7,6 +9,8 @@ import 'package:frontend_calculadora/calculator_service.dart';
 // e implementando el tipo objetivo
 class MockHttpClient extends Mock
     implements http.Client {}
+
+class FakeUri extends Fake implements Uri {}
 
 void main() {
 
@@ -25,7 +29,7 @@ void main() {
     // Mocktail requiere registrar fallbacks
     // para objetos genéricos como Uri
     // si usamos any()
-    registerFallbackValue(Uri());
+    registerFallbackValue(FakeUri());
   });
 
   group(
@@ -39,7 +43,7 @@ void main() {
           // Arrange (Configurar mock)
           when(
             () => mockClient.post(
-              any(),
+              any<Uri>(),
               headers: any(named: 'headers'),
               body: any(named: 'body'),
             ),
@@ -63,9 +67,12 @@ void main() {
 
           verify(
             () => mockClient.post(
-              any(),
-              headers: any(named: 'headers'),
-              body: any(named: 'body'),
+              Uri.parse('http://10.0.2.2:5000/calcular/suma'),
+              headers: {'Content-Type': 'application/json'},
+              body: jsonEncode({
+                'num1': 10.0,
+                'num2': 5.0,
+              }),
             ),
           ).called(1);
         },
@@ -77,7 +84,7 @@ void main() {
 
           when(
             () => mockClient.post(
-              any(),
+              any<Uri>(),
               headers: any(named: 'headers'),
               body: any(named: 'body'),
             ),
@@ -96,6 +103,17 @@ void main() {
           );
 
           expect(resultado, 4.5);
+
+          verify(
+            () => mockClient.post(
+              Uri.parse('http://10.0.2.2:5000/calcular/resta'),
+              headers: {'Content-Type': 'application/json'},
+              body: jsonEncode({
+                'num1': 9.0,
+                'num2': 4.5,
+              }),
+            ),
+          ).called(1);
         },
       );
 
@@ -105,7 +123,7 @@ void main() {
 
           when(
             () => mockClient.post(
-              any(),
+              any<Uri>(),
               headers: any(named: 'headers'),
               body: any(named: 'body'),
             ),
@@ -124,6 +142,17 @@ void main() {
           );
 
           expect(resultado, 50.0);
+
+          verify(
+            () => mockClient.post(
+              Uri.parse('http://10.0.2.2:5000/calcular/multiplicacion'),
+              headers: {'Content-Type': 'application/json'},
+              body: jsonEncode({
+                'num1': 10.0,
+                'num2': 5.0,
+              }),
+            ),
+          ).called(1);
         },
       );
 
@@ -133,7 +162,7 @@ void main() {
 
           when(
             () => mockClient.post(
-              any(),
+              any<Uri>(),
               headers: any(named: 'headers'),
               body: any(named: 'body'),
             ),
@@ -152,6 +181,17 @@ void main() {
           );
 
           expect(resultado, 2.0);
+
+          verify(
+            () => mockClient.post(
+              Uri.parse('http://10.0.2.2:5000/calcular/division'),
+              headers: {'Content-Type': 'application/json'},
+              body: jsonEncode({
+                'num1': 10.0,
+                'num2': 5.0,
+              }),
+            ),
+          ).called(1);
         },
       );
 
@@ -161,7 +201,7 @@ void main() {
 
           when(
             () => mockClient.post(
-              any(),
+              any<Uri>(),
               headers: any(named: 'headers'),
               body: any(named: 'body'),
             ),
@@ -190,6 +230,17 @@ void main() {
               ),
             ),
           );
+
+          verify(
+            () => mockClient.post(
+              Uri.parse('http://10.0.2.2:5000/calcular/division'),
+              headers: {'Content-Type': 'application/json'},
+              body: jsonEncode({
+                'num1': 10.0,
+                'num2': 0.0,
+              }),
+            ),
+          ).called(1);
         },
       );
     },
