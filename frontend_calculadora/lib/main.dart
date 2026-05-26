@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'calculator_service.dart';
 
 void main() {
   runApp(const MyApp());
@@ -7,115 +9,170 @@ void main() {
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'Calculadora de Laboratorio',
       theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+        primarySwatch: Colors.indigo,
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      home: const CalculadoraScreen(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+class CalculadoraScreen extends StatefulWidget {
+  const CalculadoraScreen({super.key});
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<CalculadoraScreen> createState() =>
+      _CalculadoraScreenState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+class _CalculadoraScreenState
+    extends State<CalculadoraScreen> {
 
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
-    });
+  final TextEditingController _num1Controller =
+      TextEditingController();
+
+  final TextEditingController _num2Controller =
+      TextEditingController();
+
+  // Inyección real del cliente http estándar
+  final CalculatorService _service =
+      CalculatorService(
+    client: http.Client(),
+  );
+
+  String _resultadoPantalla = "Resultado: -";
+
+  void _solicitarCalculo(String operacion) async {
+
+    final double? n1 =
+        double.tryParse(_num1Controller.text);
+
+    final double? n2 =
+        double.tryParse(_num2Controller.text);
+
+    if (n1 == null || n2 == null) {
+      setState(() {
+        _resultadoPantalla =
+            "Error: Ingrese números válidos";
+      });
+      return;
+    }
+
+    try {
+
+      final res =
+          await _service.procesarOperacion(
+        n1,
+        n2,
+        operacion,
+      );
+
+      setState(() {
+        _resultadoPantalla =
+            "Resultado: $res";
+      });
+
+    } catch (e) {
+
+      setState(() {
+        _resultadoPantalla =
+            e.toString().replaceAll(
+          'Exception:',
+          '',
+        );
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
+
     return Scaffold(
       appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
+        title: const Text(
+          'Calculadora Distribuida',
+        ),
       ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
+
+      body: Padding(
+        padding: const EdgeInsets.all(20.0),
+
         child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
+          mainAxisAlignment:
+              MainAxisAlignment.center,
+
           children: [
-            const Text('You have pushed the button this many times:'),
+
+            TextField(
+              controller: _num1Controller,
+              keyboardType:
+                  TextInputType.number,
+
+              decoration: const InputDecoration(
+                labelText: 'Primer Número',
+              ),
+            ),
+
+            TextField(
+              controller: _num2Controller,
+              keyboardType:
+                  TextInputType.number,
+
+              decoration: const InputDecoration(
+                labelText: 'Segundo Número',
+              ),
+            ),
+
+            const SizedBox(height: 25),
+
             Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+              _resultadoPantalla,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 25),
+
+            Wrap(
+              spacing: 12,
+
+              children: [
+
+                ElevatedButton(
+                  onPressed: () =>
+                      _solicitarCalculo('suma'),
+                  child: const Text('+'),
+                ),
+
+                ElevatedButton(
+                  onPressed: () =>
+                      _solicitarCalculo('resta'),
+                  child: const Text('-'),
+                ),
+
+                ElevatedButton(
+                  onPressed: () =>
+                      _solicitarCalculo(
+                          'multiplicacion'),
+                  child: const Text('*'),
+                ),
+
+                ElevatedButton(
+                  onPressed: () =>
+                      _solicitarCalculo(
+                          'division'),
+                  child: const Text('/'),
+                ),
+              ],
             ),
           ],
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
       ),
     );
   }
