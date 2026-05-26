@@ -1,13 +1,14 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 class CalculatorService {
   final http.Client client;
 
-  // Nota: 10.0.2.2 es el puente por defecto de red si usa el emulador Android.
-  // Si usa un dispositivo real, cambie esta direccion por la IP local de su PC.
-  final String _baseUrl = 'http://10.0.2.2:5000/calcular';
+  // En web usa localhost. En emulador Android usa 10.0.2.2 para alcanzar el host.
+  String get _baseUrl =>
+      kIsWeb ? 'http://127.0.0.1:5000/calcular' : 'http://10.0.2.2:5000/calcular';
 
   CalculatorService({required this.client});
 
